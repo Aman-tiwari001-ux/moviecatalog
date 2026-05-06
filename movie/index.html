@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Movie Catalog</title>
+</head>
+<body>
+
+    <h1>Movie Catalog</h1>
+
+    <form id="movieForm">
+        <input type="text" id="title" placeholder="Title" required>
+        <input type="text" id="director" placeholder="Director" required>
+        <input type="text" id="genre" placeholder="Genre">
+        <button type="submit">Add Movie</button>
+    </form>
+
+    <ul id="movieList"></ul>
+
+<script>
+
+async function fetchMovies() {
+    try {
+        const response = await fetch('/api/movies');
+        const movies = await response.json();
+
+        const movieList = document.getElementById('movieList');
+        movieList.innerHTML = '';
+
+        movies.forEach(movie => {
+            const li = document.createElement('li');
+
+            li.innerHTML = `
+                ${movie.title} - ${movie.director}
+                <button data-id="${movie._id}" class="deleteBtn">Delete</button>
+            `;
+
+            movieList.appendChild(li);
+        });
+
+        // Attach delete event listeners
+        document.querySelectorAll('.deleteBtn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                deleteMovie(this.getAttribute('data-id'));
+            });
+        });
+
+    } catch (err) {
+        console.error('Error fetching movies:', err);
+    }
+}
+
+document.getElementById('movieForm')
+.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const movie = {
+        title: document.getElementById('title').value,
+        director: document.getElementById('director').value,
+        genre: document.getElementById('genre').value
+    };
+
+    try {
+        await fetch('/api/movies', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(movie)
+        });
+
+        document.getElementById('movieForm').reset(); // clear form
+        fetchMovies();
+
+    } catch (err) {
+        console.error('Error adding movie:', err);
+    }
+});
+
+async function deleteMovie(id) {
+    try {
+        await fetch(`/api/movies/${id}`, {
+            method: 'DELETE'
+        });
+
+        fetchMovies();
+
+    } catch (err) {
+        console.error('Error deleting movie:', err);
+    }
+}
+
+// Initial load
+fetchMovies();
+
+</script>
+
+</body>
+</html>
